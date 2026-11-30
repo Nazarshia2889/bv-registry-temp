@@ -1,0 +1,93 @@
+[tool]
+id          = "diffdock"
+version     = "1.1.3"
+description = "DiffDock-L: diffusion generative model for blind molecular docking that samples ligand poses against a protein structure and ranks them with a learned confidence model; accepts PDB structures or amino-acid sequences (folded on the fly with ESMFold) and SMILES or RDKit-readable ligand files, in single-complex or CSV batch mode."
+homepage    = "https://github.com/gcorso/DiffDock"
+license     = "MIT"
+tier        = "community"
+maintainers = [ "github:gcorso",]
+
+[[tool.inputs]]
+name        = "protein_ligand_csv"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "Batch input CSV (`--protein_ligand_csv`). Columns read by name in inference.py: `complex_name` (output subdirectory name; blank rows become `complex_<row-index>`), `protein_path` (path to a `.pdb` file; blank means fold `protein_sequence` with ESMFold instead), `ligand_description` (a SMILES string or a path to any ligand file RDKit can read, e.g. `.sdf`/`.mol2`) and `protein_sequence` (amino acids, chains joined by `:`, used only when `protein_path` is blank). A worked example ships at `data/protein_ligand_example.csv` in the repo. One row = one docking job; rows that fail to build a graph are skipped with a warning and counted in the final `Failed for N / M complexes` summary, leaving their output subdirectory empty. For a single complex, either write a one-row CSV (recommended, keeps this template valid) or drop this flag and instead append `--protein_path {protein_path} --ligand_description {ligand_description}` (optionally `--complex_name {complex_name}`) to the command."
+
+[[tool.inputs]]
+name        = "config"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Replacement inference config YAML (`--config`); the command template passes the repo's own `default_inference_args.yaml`, so supply this only to change tuned sampling settings. Critical behaviour: inference.py parses the CLI first and then overwrites every matching key from the config file, so any flag whose name also appears in the YAML CANNOT be set from the command line — this includes `samples_per_complex` (YAML value 10), `inference_steps` (20), `actual_steps` (19), `model_dir` (`./workdir/v1.1/score_model`), `confidence_model_dir` (`./workdir/v1.1/confidence_model`), `ckpt` (`best_ema_inference_epoch_model.pt`), `confidence_ckpt` (`best_model_epoch75.pt`), `no_final_step_noise`, `initial_noise_std_proportion` and the nine `temp_*` low-temperature sampling constants. To change the number of poses per complex, the denoising step count or the weights directory, copy `default_inference_args.yaml`, edit those keys, and pass the copy here as `--config {config}`. Omitting a config entirely is not viable: `model_dir` then defaults to None and the weights-presence check raises."
+
+[[tool.inputs]]
+name        = "protein_path"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Single-complex protein structure, a `.pdb` file (`--protein_path`, default None). Only used when `--protein_ligand_csv` is absent — the CSV takes precedence whenever it is given. Append `--protein_path {protein_path}` and drop `--protein_ligand_csv`. Structure input is the only route that runs on CPU; see `protein_sequence` for the GPU-only folding alternative."
+
+[[tool.inputs]]
+name        = "ligand_description"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Single-complex ligand, given either as a literal SMILES string or as a path to a molecule file RDKit can read, e.g. `.sdf` or `.mol2` (`--ligand_description`). Only consulted in single-complex mode; the CSV's own `ligand_description` column supersedes it. Note the argparse default is a hard-coded SMILES (`CCCCC(NC(=O)CCC(=O)O)P(=O)(O)OC1=CC=CC=C1`), so omitting it in single-complex mode silently docks that example molecule rather than erroring. Append `--ligand_description {ligand_description}`."
+
+[[tool.inputs]]
+name        = "protein_sequence"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Single-complex protein as an amino-acid sequence (`--protein_sequence`, default None), folded to a structure with ESMFold v1 when no `protein_path` is supplied; it is ignored whenever `protein_path` is set. Chains are separated by `:`. The ESMFold model is moved to the device with an unconditional `.cuda()` call in utils/inference_utils.py, so this path REQUIRES an NVIDIA GPU with substantial VRAM (the loader halves its chunk size on OOM and gives up below 2) and downloads the ESMFold weights at runtime. The folded structure is written into the output tree as `<complex_name>/<complex_name>_esmfold.pdb` and reused if already present. Append `--protein_sequence {protein_sequence}`."
+
+[[tool.inputs]]
+name        = "complex_name"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Name for the single-complex run (`--complex_name`, default None → `complex_0`), used as the output subdirectory name under the results directory. Ignored in CSV mode, where the `complex_name` column serves the same purpose. Append `--complex_name {complex_name}`."
+
+[[tool.inputs]]
+name        = "batch_size"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Number of diffusion samples propagated through the score model per forward pass (`--batch_size`, argparse default 10). Not present in `default_inference_args.yaml`, so unlike most sampling settings this one IS settable from the command line. Purely a throughput/VRAM trade-off: lower it if the score model runs out of GPU memory. Append `--batch_size {batch_size}`."
+
+[[tool.inputs]]
+name        = "save_visualisation"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Valueless switch (`--save_visualisation`, argparse `store_true`, default False) that additionally writes the full reverse-diffusion trajectory for every ranked pose as a multi-model PDB. Takes no argument — append the bare flag `--save_visualisation` with no value. Adds one `rank<N>_reverseprocess.pdb` file per sample to each complex's output subdirectory, so it multiplies output size by roughly the number of denoising steps."
+
+[[tool.outputs]]
+name        = "out_dir"
+type        = "dir"
+required    = true
+cardinality = "one"
+description = "Results directory (`--out_dir`, argparse default `results/user_inference`), created if absent, containing one subdirectory per complex named after `complex_name`. In each subdirectory, written by inference.py: `rank1.sdf`, the top-ranked pose with no score in its filename; and `rank<N>_confidence<score>.sdf` for N = 1..samples_per_complex (10 with the shipped config), one file per sampled pose, ordered by descending confidence-model score with the score formatted to two decimals in the filename (e.g. `rank1_confidence-0.42.sdf`). With `--save_visualisation` each pose also gets `rank<N>_reverseprocess.pdb`, a multi-model PDB of its denoising trajectory. When the protein came from a sequence rather than a file, `<complex_name>_esmfold.pdb` is written here too. Complexes that fail graph construction or raise during sampling are skipped or counted as failures and leave an empty subdirectory; the run's own stdout reports `Failed for N / M complexes` and `Skipped N / M complexes`. No aggregate scores CSV or summary file is produced — confidence values are carried only in the SDF filenames."
+
+[tool.image]
+backend   = "docker"
+reference = "rbgcsail/diffdock:latest"
+
+[tool.hardware]
+cpu_cores = 8
+ram_gb    = 32.0
+disk_gb   = 40.0
+
+[tool.hardware.gpu]
+required     = false
+min_vram_gb  = 8
+cuda_version = "11.7"
+
+[tool.entrypoint]
+command       = "micromamba"
+args_template = "run -n diffdock python -m inference --config default_inference_args.yaml --protein_ligand_csv {protein_ligand_csv} --out_dir {out_dir}"
+cache_paths   = [ "/home/appuser/DiffDock/workdir", "/home/appuser/.cache/torch",]
+
+[tool.binaries]
+exposed = [ "micromamba", "inference.py", "evaluate.py", "app/main.py", "utils/precompute_series.py", "utils/print_device.py",]
