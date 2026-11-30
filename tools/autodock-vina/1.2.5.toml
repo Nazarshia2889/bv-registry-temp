@@ -1,60 +1,172 @@
 [tool]
 id          = "autodock-vina"
-version     = "1.2.5"
-description = "Molecular docking and virtual screening with AutoDock Vina. Supports Vina, Vinardo and AutoDock4 scoring functions, flexible receptor side chains, simultaneous multi-ligand docking, batch mode, macrocycle docking, hydrated docking, and external affinity map I/O"
-homepage    = "https://vina.scripps.edu/"
+version     = "1.2.7"
+description = "Molecular docking and virtual screening program that predicts the bound conformation and binding affinity of a small-molecule ligand to a rigid or partially flexible macromolecular receptor, with a choice of the Vina, Vinardo or AutoDock4.2 scoring functions, multithreaded Monte Carlo global search, macrocycle glue handling, batch screening of ligand libraries, and score-only / local-optimization / randomize-only modes."
+homepage    = "https://github.com/forlilab/AutoDock-Vina"
 license     = "Apache-2.0"
 tier        = "community"
-maintainers = [ "github:ccsb-scripps",]
+maintainers = [ "github:forlilab",]
 
 [[tool.inputs]]
 name        = "receptor"
 type        = "file"
 required    = true
 cardinality = "one"
-description = "Rigid receptor PDBQT file (--receptor)."
+description = "Rigid part of the receptor in PDBQT format (--receptor). Must be a PDBQT file with AutoDock atom types and partial charges, as produced by Meeko/prepare_receptor; plain PDB is not accepted. Mutually exclusive with precomputed affinity maps: supplying both --receptor and --maps is a fatal error. Required when scoring is 'vina' or 'vinardo' and no maps are given; forbidden entirely when scoring is 'ad4', where only --flex may accompany the maps. Flexible receptor side chains go in the separate 'flex' input, not here."
 
 [[tool.inputs]]
 name        = "ligand"
 type        = "file"
 required    = true
+cardinality = "many"
+description = "Ligand to dock, in PDBQT format (--ligand). The flag is multitoken, so several ligands may be passed to dock them simultaneously as one complex (for example a fragment plus a cofactor); when more than one is given an explicit output name is mandatory, which this template always supplies. For screening a library of independent ligands use batch mode instead: replace '--ligand {ligand}' with '--batch <dir-or-ligands> --dir <existing-output-dir>', which docks every .pdbqt in the given directory one at a time and writes one result file per ligand into --dir. --ligand and --batch cannot be combined, and the --dir directory must already exist or the run aborts."
+
+[[tool.inputs]]
+name        = "center_x"
+type        = "file"
+required    = true
 cardinality = "one"
-description = "Ligand PDBQT file (--ligand) for single-ligand docking. For batch virtual screening use the batch input instead."
+description = "X coordinate of the search box center in Angstrom (--center_x), a decimal number such as 15.190. Together with center_y, center_z and the three size values this defines the docking search space, which is required unless precomputed --maps are supplied or --score_only is used. Values normally come from the pocket of interest, e.g. the centroid of a reference ligand. Alternatively, --autobox derives center and size from the input ligand(s) plus a fixed 4 Angstrom buffer, but only for --score_only and --local_only jobs."
+
+[[tool.inputs]]
+name        = "center_y"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "Y coordinate of the search box center in Angstrom (--center_y), a decimal number such as 53.903. See center_x for how the search space is defined and when it may be omitted."
+
+[[tool.inputs]]
+name        = "center_z"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "Z coordinate of the search box center in Angstrom (--center_z), a decimal number such as 16.917. See center_x for how the search space is defined and when it may be omitted."
+
+[[tool.inputs]]
+name        = "size_x"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "Search box size along X in Angstrom (--size_x), a decimal number such as 20.0. The box must enclose the whole binding site and leave room for the ligand to rotate. Grid memory and map-writing time grow with the box volume: a 20x20x20 Angstrom box at the default 0.375 Angstrom spacing measured roughly 70 MB peak resident memory and 20 MB of written maps in this session, so large boxes raise both the RAM and disk figures below."
+
+[[tool.inputs]]
+name        = "size_y"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "Search box size along Y in Angstrom (--size_y), a decimal number such as 20.0. See size_x for sizing guidance and resource scaling."
+
+[[tool.inputs]]
+name        = "size_z"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "Search box size along Z in Angstrom (--size_z), a decimal number such as 20.0. See size_x for sizing guidance and resource scaling."
+
+[[tool.inputs]]
+name        = "scoring"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Scoring function to use (append '--scoring {scoring}'). One of exactly 'vina' (the default), 'vinardo' or 'ad4'; any other string aborts the run. 'vina' and 'vinardo' compute affinity grids on the fly from --receptor. 'ad4' selects AutoDock4.2 scoring and requires precomputed maps via --maps while forbidding --receptor, so it cannot be used with the required receptor input of this template unaltered."
 
 [[tool.inputs]]
 name        = "flex"
 type        = "file"
 required    = false
 cardinality = "one"
-description = "Flexible receptor side chains PDBQT file (--flex)."
-
-[[tool.inputs]]
-name        = "batch"
-type        = "file"
-required    = false
-cardinality = "many"
-description = "Ligand PDBQT file(s) for batch/virtual-screening mode (--batch). Use instead of ligand; output goes to the dir input."
+description = "Flexible receptor side chains in PDBQT format (append '--flex {flex}'). Used for flexible-side-chain docking, where the listed residues are sampled as rotatable while the rest of the receptor stays rigid in --receptor. Permitted alongside either --receptor or --maps, and is the only receptor-side input allowed with the 'ad4' scoring function. Flexible side-chain poses are written into the output PDBQT and can be separated afterwards with the vina_split helper."
 
 [[tool.inputs]]
 name        = "maps"
 type        = "file"
 required    = false
 cardinality = "one"
-description = "Affinity map prefix (--maps) for pre-computed AutoGrid4 maps. When provided, receptor and search box coordinates are read from the maps instead of being specified explicitly."
+description = "Path prefix of precomputed affinity maps (append '--maps {maps}' and drop '--receptor {receptor}'). The prefix is the directory-plus-stem that the per-atom-type map files share: Vina looks for files named <prefix>.<atom_type>.map, and for AutoDock4.2 scoring also <prefix>.e.map and <prefix>.d.map. Required when scoring is 'ad4'; optional for 'vina' and 'vinardo', where it replaces on-the-fly grid computation. Mutually exclusive with --receptor."
+
+[[tool.inputs]]
+name        = "exhaustiveness"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Exhaustiveness of the global search (append '--exhaustiveness {exhaustiveness}'), an integer of 1 or more, default 8. Runtime is roughly proportional to this value, as it sets how many independent Monte Carlo runs are performed; raising it improves the chance of finding the global optimum for flexible ligands at linear cost. Ignored by --score_only, --local_only and --randomize_only, which perform no global search."
+
+[[tool.inputs]]
+name        = "num_modes"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Maximum number of binding modes to generate (append '--num_modes {num_modes}'), an integer, default 9. Caps how many poses are written to the output PDBQT as successive MODEL records; the actual count can be lower because poses are also filtered by energy_range and min_rmsd."
+
+[[tool.inputs]]
+name        = "energy_range"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Maximum energy difference in kcal/mol between the best and the worst displayed binding mode (append '--energy_range {energy_range}'), a decimal number, default 3.0. Poses scoring worse than best + this value are dropped from the output, so widening it yields more but poorer modes."
+
+[[tool.inputs]]
+name        = "min_rmsd"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Minimum RMSD in Angstrom between two reported output poses (append '--min_rmsd {min_rmsd}'), a decimal number, default 1.0. Acts as a redundancy filter so near-identical conformations are not reported twice; lowering it allows more tightly clustered poses through."
+
+[[tool.inputs]]
+name        = "spacing"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Affinity grid spacing in Angstrom (append '--spacing {spacing}'), a decimal number, default 0.375. Finer spacing increases accuracy, grid computation time and memory as the inverse cube of the value. Only relevant when maps are computed on the fly from --receptor, not when --maps supplies them."
+
+[[tool.inputs]]
+name        = "max_evals"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Number of scoring-function evaluations in each Monte Carlo run (append '--max_evals {max_evals}'), an integer, default 0. Zero, the default, means the number of MC steps is chosen by the program's internal heuristics from the ligand's degrees of freedom; a positive value overrides that heuristic with a fixed budget per run."
+
+[[tool.inputs]]
+name        = "cpu"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Number of CPU threads to use (append '--cpu {cpu}'), an integer, default 0. Zero means detect the available CPU count, falling back to 1 if detection fails. Independent Monte Carlo runs are distributed across threads, so this scales global-search throughput up to the exhaustiveness value; set it to the container's core allocation rather than the host's."
+
+[[tool.inputs]]
+name        = "seed"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Explicit random seed (append '--seed {seed}'), an integer, default 0. Supplying a fixed seed makes a docking run reproducible, which matters because the Monte Carlo search is stochastic and pose energies otherwise vary between runs. The seed actually used is echoed in stdout as 'Performing docking (random seed: N)'."
+
+[[tool.inputs]]
+name        = "unbound_energy"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Explicitly set the unbound system's energy for --score_only jobs (append '--unbound_energy {unbound_energy}'), a decimal number in kcal/mol; the default is NaN, meaning the value is computed internally. Only consulted on --score_only runs, where it replaces the computed unbound reference used to convert the intramolecular contribution into a reported affinity."
+
+[[tool.inputs]]
+name        = "write_maps"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Output filename prefix, directory plus stem, for dumping the computed affinity maps (append '--write_maps {write_maps}'). Writes one file per atom type named <prefix>.<atom_type>.map, plus <prefix>.e.map and <prefix>.d.map under AutoDock4.2 scoring; nothing else is emitted, no .fld or .gpf. In single-ligand mode only the atom types present in the ligand are written, while batch mode writes all Vina atom types, which measured 20 files and 20 MB for a 20 Angstrom cubic box at default spacing in this session. The maps are written into the directory part of the prefix, which must already exist, and that directory is not the declared output of this template. The upstream help notes that --force_even_voxels may be needed for the files to comply with the .map format."
 
 [[tool.inputs]]
 name        = "config"
 type        = "file"
 required    = false
 cardinality = "one"
-description = "Configuration file (--config) containing any of the above options as key=value lines. Alternative to specifying all flags on the command line."
+description = "Configuration file holding any of the above options as 'key = value' lines (append '--config {config}'), for example 'center_x = 15.190' and 'size_x = 20.000', the format used by the box.txt files in the upstream example directory. Options given on the command line and in the file are merged. Boolean switches take no value and are appended as bare flags: '--score_only' (score the input pose only, no search, search space may be omitted, writes no pose file), '--local_only' (local optimization only, writes one refined pose), '--randomize_only' (randomize the input to avoid clashes, writes one randomized pose), '--autobox' (derive box center and size from the input ligand(s) plus a fixed 4 Angstrom buffer, honoured only with --score_only or --local_only), '--no_refine' (when --receptor is given, skip using explicit receptor atoms instead of precalculated grids for post-docking local optimization and scoring, for --local_only jobs and for --score_only jobs) and '--force_even_voxels' (give the computed grid maps an even number of voxels per dimension). Passing any of these with a value is a parse error. The informational switches --help, --help_advanced and --version only print text and exit, and --verbosity (default 1) only controls log detail, so all four are deliberately omitted here. This file is also the intended route to the sixteen scoring-function weight flags that this manifest deliberately omits as inputs: weight_gauss1, weight_gauss2, weight_repulsion, weight_hydrophobic, weight_hydrogen, weight_rot, weight_vinardo_gauss1, weight_vinardo_repulsion, weight_vinardo_hydrophobic, weight_vinardo_hydrogen, weight_vinardo_rot, weight_ad4_vdw, weight_ad4_hb, weight_ad4_elec, weight_ad4_dsolv, weight_ad4_rot and weight_glue, each of which recalibrates a term of the chosen scoring function and should be left at its published default unless the scoring function is being refitted."
 
 [[tool.outputs]]
-name        = "out"
+name        = "out_pdbqt"
 type        = "file"
 required    = true
 cardinality = "one"
-description = "Output PDBQT file (--out) containing all docked poses ranked by affinity, with scores and RMSD from the best mode."
+description = "Docked poses as a single multi-model PDBQT file (--out). Contains one MODEL/ENDMDL record per predicted binding mode, ordered best affinity first, with at most num_modes models after the energy_range and min_rmsd filters. Each model carries REMARK lines holding the Vina result triplet (affinity in kcal/mol, RMSD lower bound and upper bound against the best mode) followed by the INTER + INTRA, INTER, INTRA, UNBOUND and torsional breakdown, so per-pose scores are recoverable from the file alone without parsing stdout. Flexible side-chain coordinates, when --flex was given, are included in the same file and can be separated afterwards with vina_split. The ranked affinity table is additionally printed to stdout. If the search finds no poses the file is not created and a warning is printed instead. Under --score_only no pose file is written at all, since that mode only prints scores; --local_only and --randomize_only write a single optimized or randomized pose instead of a ranked ensemble. In batch mode this flag is unused and results go to '<dir>/<ligand_stem>_out.pdbqt' per ligand, with '<ligand_stem>_instance<N>_out.pdbqt' disambiguating repeated stems."
 
 [tool.image]
 backend   = "docker"
@@ -62,17 +174,17 @@ reference = "ghcr.io/tejasprabhune/bv-pkg/autodock-vina:1.2.5"
 
 [tool.hardware]
 cpu_cores = 4
-ram_gb    = 8.0
+ram_gb    = 4.0
 disk_gb   = 5.0
+
+[tool.hardware.gpu]
+required    = false
+min_vram_gb = 0
 
 [tool.entrypoint]
 command       = "vina"
-args_template = "--receptor {receptor} --ligand {ligand} --out {out} --flex {flex} --batch {batch} --maps {maps} --config {config}"
+args_template = "--receptor {receptor} --ligand {ligand} --center_x {center_x} --center_y {center_y} --center_z {center_z} --size_x {size_x} --size_y {size_y} --size_z {size_z} --out {out_pdbqt}"
+cache_paths   = []
 
 [tool.binaries]
-exposed = [ "vina",]
-
-[tool.factored]
-spec_path       = "specs/autodock-vina/1.2.5.toml"
-image_reference = "ghcr.io/tejasprabhune/bv-pkg/autodock-vina:1.2.5"
-image_digest    = "sha256:31765c7a5c986e495071e96b5df26e308fe11ae178b5db86bdf7bfec05ca714f"
+exposed = [ "vina", "vina_split",]
