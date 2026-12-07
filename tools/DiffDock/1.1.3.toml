@@ -90,4 +90,4 @@ args_template = "run -n diffdock python -m inference --config default_inference_
 cache_paths   = [ "/home/appuser/DiffDock/workdir", "/home/appuser/.cache/torch",]
 
 [tool.binaries]
-exposed = [ "micromamba", "inference.py", "evaluate.py", "app/main.py", "utils/precompute_series.py", "utils/print_device.py",]
+exposed = [ "micromamba",]
