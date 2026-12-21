@@ -93,7 +93,7 @@ description = "Output directory (flag -o), created if missing. With {name} = inp
 
 [tool.image]
 backend   = "docker"
-reference = "docker.io/alakshminarasimhan/p2rank:2.5.1@sha256:eac9e303748b320507d27ad941daf2f47ff9bf878833710d0a61e8c089332a46"
+reference = "docker.io/alakshminarasimhan/p2rank:2.5.1"
 
 [tool.hardware]
 cpu_cores = 2
