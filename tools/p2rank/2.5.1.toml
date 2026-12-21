@@ -1,0 +1,112 @@
+[tool]
+id          = "p2rank"
+version     = "2.5.1"
+description = "P2Rank: template-free, machine-learning (random forest on solvent-accessible-surface points) prediction of ligand-binding pockets from a single protein structure (PDB, mmCIF or BinaryCIF, optionally .gz/.zst-compressed), with shipped profiles for X-ray structures, AlphaFold/NMR/cryo-EM models and conservation-aware variants, writing ranked pockets with calibrated probabilities, per-residue scores and PyMOL/ChimeraX visualizations."
+homepage    = "https://github.com/rdk/p2rank"
+license     = "MIT"
+tier        = "community"
+maintainers = [ "github:rdk",]
+
+[[tool.inputs]]
+name        = "structure"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "Protein structure to predict pockets on (flag -f, single-file mode of `prank predict`). Format is chosen by the real extension after stripping a compression suffix: .cif or .bcif are read as mmCIF/BinaryCIF, anything else (.pdb, .ent) as PDB; .gz and .zst/.zstd compression are decompressed transparently (e.g. 1fbl.cif.gz). The file name, including its extension, becomes the prefix of every output file ({name} = e.g. 1fbl.pdb). Chain restriction is NOT available in this mode: `-chains` is accepted by the parser but in 2.5.1 only the `transform` command reads it, so with -f all chains are used. Batch mode (a .ds dataset file given as a positional argument instead of -f, with optional chains/cofactors columns resolved relative to the .ds directory) is not modelled by this manifest."
+
+[[tool.inputs]]
+name        = "config"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Configuration profile (flag -c). Append `-c {config}`. The value is tried as given, then with .groovy appended, then under the install config/ directory (as given, then with .groovy), so a bare profile name resolves to config/<name>.groovy unless a file of that name exists in the working directory; a path to a custom Groovy config also works, and it overrides config/default.groovy, with command-line flags applied after both. Shipped prediction profiles: `alphafold` (AlphaFold, ESMFold, NMR, cryo-EM; drops the B-factor feature), `conservation_hmm` (X-ray + HMM conservation; sets load_conservation=true, see conservation_dirs), `alphafold_conservation_hmm` (predicted/NMR/cryo-EM + conservation). Omitting it uses config/default.groovy with model `default`, which uses B-factor as a feature and is meant for X-ray structures, so predicted models should be run with `-c alphafold`. Each profile also selects its own model and probability calibration files. Do not pass the rescoring profiles (default_rescore, rescore_2024, rescore_conservation) to predict: 2.5.1 has no guard against that mismatch."
+
+[[tool.inputs]]
+name        = "model"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Trained model override (flag -m). Append `-m {model}`. Taken as a path if it exists, otherwise looked up under the install models/ directory by name (shipped: default, alphafold, conservation_hmm, alphafold_conservation_hmm; each is a directory holding model.zst and features.txt). Applied after the config file, so it overrides the profile's model, but the profile's feature set and probability calibration stay in force; a model must be used with the config it was trained with. Normally leave unset and choose the profile with config instead."
+
+[[tool.inputs]]
+name        = "threads"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Integer number of worker threads (param threads). Append `-threads {threads}`, e.g. `-threads 2`. Default: available processors + 1. Parallelism is per structure, so with a single -f structure extra threads give little; setting 1 also switches off parallel mode."
+
+[[tool.inputs]]
+name        = "visualizations"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Boolean, whether to write the visualizations/ subdirectory (param visualizations). Append `-visualizations {visualizations}` with 0/1 or false/true; any other value is a hard error. Default 1 (on). Set 0 to write only the CSVs, params.txt and run.log."
+
+[[tool.inputs]]
+name        = "vis_renderers"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Comma-separated list of visualization renderers (param vis_renderers). Append `-vis_renderers {vis_renderers}`, e.g. `pymol`, `chimerax` or `pymol,chimerax`. Default both. Only these two names are recognised; 2.5.1 does not validate the list, so a misspelled name silently produces no script for that renderer. Has no effect when visualizations is 0."
+
+[[tool.inputs]]
+name        = "vis_copy_proteins"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Boolean, whether to copy the input structure into visualizations/data/ so the .pml/.cxc scripts stay portable (param vis_copy_proteins). Append `-vis_copy_proteins {vis_copy_proteins}` with 0/1. Default 1. With 0 the scripts reference the input file by its absolute path inside the container, which will not resolve once the output is moved elsewhere."
+
+[[tool.inputs]]
+name        = "pred_point_threshold"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Float, the minimum ligandability score for a SAS point to count as ligandable (param pred_point_threshold). Append `-pred_point_threshold {pred_point_threshold}`, e.g. 0.3. Effective default 0.35, set in config/default.groovy (the class default in Params.groovy is 0.4, but the config overrides it). Lower values report more and larger pockets. The value must not start with '-', because the CLI parser reads any token that starts with '-' as a new flag."
+
+[[tool.inputs]]
+name        = "pred_min_cluster_size"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Integer, the minimum number of ligandable points in an initial cluster for it to become a pocket (param pred_min_cluster_size). Append `-pred_min_cluster_size {pred_min_cluster_size}`, e.g. 2 to admit smaller pockets. Default 3 (config/default.groovy)."
+
+[[tool.inputs]]
+name        = "pred_clustering_dist"
+type        = "file"
+required    = false
+cardinality = "one"
+description = "Float, the clustering distance in Angstroms used to join ligandable points into pockets in the second clustering phase (param pred_clustering_dist). Append `-pred_clustering_dist {pred_clustering_dist}`. Effective default 3, set in config/default.groovy (the class default is 5)."
+
+[[tool.inputs]]
+name        = "conservation_dirs"
+type        = "dir"
+required    = false
+cardinality = "one"
+description = "Directory of pre-computed per-chain conservation score files, used only by the conservation profiles (config conservation_hmm or alphafold_conservation_hmm, which set load_conservation=true). Append `-conservation_dirs {conservation_dirs}`; the param is a comma-separated list, so several directories may be given in one value. Paths are absolute, or relative to the directory of the input structure. A listed directory that does not exist is a hard error. Files are matched per chain by name: a file whose name starts with `{base}_{chain}.` (otherwise `{base}{chain}.`) and whose extension, after stripping compression, is `.hom`, where {base} is the structure file name without its format and compression extensions (e.g. 2W83_A.hom for 2W83.pdb). If unset, files are looked for next to the structure file. A chain without a file only produces a 'Conservation file ... not found' warning in run.log. The shipped models were trained on HMM-based scores, and P2Rank 2.5.1 cannot compute them itself."
+
+[[tool.outputs]]
+name        = "output_dir"
+type        = "dir"
+required    = true
+cardinality = "one"
+description = "Output directory (flag -o), created if missing. With {name} = input file name including its extension (e.g. 1fbl.pdb), it always contains: params.txt (P2Rank version, git head when known, and every effective parameter); run.log (the execution log; log_to_file is on by default); {name}_predictions.csv, with one row per pocket in rank order and columns name, rank, score, probability, sas_points, surf_atoms, center_x, center_y, center_z, residue_ids, surf_atom_ids (comma-separated, values space-padded for alignment; header only if no pocket is found); and {name}_residues.csv, with one row per residue and columns chain, residue_label, residue_name, score, zscore, probability, pocket (0 = in no pocket), written when residue labeling is enabled (label_residues, default on) and residue scores were produced for the structure. Unless visualizations is 0 it also contains visualizations/{name}_pymol.pml (when pymol is in vis_renderers), visualizations/{name}_chimerax.cxc (when chimerax is in vis_renderers), visualizations/data/{name}_points.pdb.gz (the SAS point cloud: residue number = pocket rank, B-factor = point ligandability score) and visualizations/data/{name}, a copy of the input structure (when vis_copy_proteins is 1)."
+
+[tool.image]
+backend   = "docker"
+reference = "docker.io/alakshminarasimhan/p2rank:2.5.1@sha256:eac9e303748b320507d27ad941daf2f47ff9bf878833710d0a61e8c089332a46"
+
+[tool.hardware]
+cpu_cores = 2
+ram_gb    = 4.0
+disk_gb   = 6.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command       = "prank"
+args_template = "predict -f {structure} -o {output_dir}"
+cache_paths   = []
+
+[tool.binaries]
+exposed = [ "prank",]
