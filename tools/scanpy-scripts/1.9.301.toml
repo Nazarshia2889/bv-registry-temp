@@ -37,5 +37,8 @@ required = false
 command = "scanpy-cli"
 args_template = "norm {h5ad} {h5ad_out}"
 
+[tool.entrypoint.env]
+NUMBA_CACHE_DIR = "/tmp"
+
 [tool.binaries]
 exposed = [ "scanpy-cli",]
