@@ -1,0 +1,41 @@
+[tool]
+id = "cluster-score"
+version = "0.1.0"
+description = "Scores a clustering stored in an AnnData file with scikit-learn's label-free quality metrics (silhouette, Davies-Bouldin, Calinski-Harabasz), so clusterings of the same cells, for example Leiden at several resolutions, can be compared without cell-type labels."
+homepage = "https://github.com/alakshminarasimhan/cluster-score"
+license = "MIT"
+tier = "community"
+maintainers = [ "github:alakshminarasimhan",]
+
+[[tool.inputs]]
+name = "h5ad"
+type = "file"
+required = true
+cardinality = "one"
+description = "AnnData file (--input) holding the clustering: one categorical column of .obs with the cluster label of every cell, and an embedding in .obsm. Typically the output of a clustering step such as 'scanpy-cli cluster leiden', which adds the obs column 'leiden' and, after 'pca', the embedding 'X_pca'. Optional flags, added with args_override (spelling exact): --cluster-key NAME (obs column with the labels, default leiden), --use-rep KEY (obsm embedding the metrics are computed in, default X_pca), --metric NAME (distance for the silhouette, any scikit-learn pairwise metric, default euclidean), --sample-size N (compute the silhouette on a random subset of N cells, default all cells), --seed N (seed for --sample-size, default 0). Fails with a clear error if the column or embedding is missing or if there are fewer than 2 or more than n_cells-1 clusters."
+
+[[tool.outputs]]
+name = "scores"
+type = "file"
+required = true
+cardinality = "one"
+description = "JSON file (--output) with the keys cluster_key, use_rep, n_cells, n_clusters, silhouette (higher is better, range -1 to 1), davies_bouldin (lower is better), calinski_harabasz (higher is better). The same JSON is also printed to stdout."
+
+[tool.image]
+backend = "docker"
+reference = "docker.io/alakshminarasimhan/cluster-score:0.1.0"
+
+[tool.hardware]
+cpu_cores = 1
+ram_gb = 4.0
+disk_gb = 2.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command = "cluster-score"
+args_template = "--input {h5ad} --output {scores}"
+
+[tool.binaries]
+exposed = [ "cluster-score",]
