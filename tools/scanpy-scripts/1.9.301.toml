@@ -1,0 +1,41 @@
+[tool]
+id = "scanpy-scripts"
+version = "1.9.301"
+description = "Command-line interface to scanpy for single-cell RNA-seq: filter, normalise, highly-variable genes, scale, PCA, neighbours, UMAP/t-SNE, Leiden/Louvain clustering, differential expression, Scrublet doublet removal and batch integration, one subcommand per step on AnnData files."
+homepage = "https://github.com/ebi-gene-expression-group/scanpy-scripts"
+license = "Apache-2.0"
+tier = "community"
+maintainers = [ "github:ebi-gene-expression-group",]
+
+[[tool.inputs]]
+name = "h5ad"
+type = "file"
+required = true
+cardinality = "one"
+description = "Input AnnData object (<input_obj>, the first positional argument of every subcommand; default --input-format anndata, loom also accepted via -f loom). It must be readable by the image's old anndata (Python 3.9): an h5ad written by recent anndata with nullable string columns fails with 'No read method registered for IOSpec(encoding_type=nullable-string-array)'; write such files with plain object/categorical strings. Subcommands run on the previous step's output: norm needs raw counts; hvg needs normalised data; pca (uses highly-variable genes unless -a) needs hvg; neighbor needs pca; cluster leiden/louvain and embed umap need neighbor. The subcommand and its flags are chosen with args_override, e.g. 'cluster leiden --resolution 0.5 {h5ad} {h5ad_out}'. The default template runs 'norm'. Subcommands (scanpy-cli --help): read, filter, norm, hvg, scale, regress, pca, neighbor, embed (umap|tsne|fdg|diffmap), cluster (louvain|leiden), diffexp, paga, dpt, integrate (harmony|bbknn|mnn|combat), multiplet (scrublet|scrublet_simulate_doublets), plot. Flags verified for: norm [-t/--normalize-to FLOAT default 10000, --no-log-transform, -e/--exclude-highly-expressed, -m/--max-fraction default 0.05, -y/--save-layer, -r/--save-raw, --key-added, -l/--layers, -n/--layer-norm after|X]; hvg [-t/--n-top-genes INT, -m/--mean-limits MIN MAX default 0.0125 3, -d/--disp-limits MIN MAX default 0.5 inf, -b/--n-bins default 20, -v/--flavor seurat|cell_ranger|seurat_v3 default seurat, -s/--subset, --batch-key, --span]; pca [--n-comps INT, -S/--random-state default 0, -V/--svd-solver auto|arpack|randomized, -a/--use-all, --no-zero-center, -E/--export-embedding FILE]; neighbor [-n/--n-pcs INT, -u/--use-rep, -k/--n-neighbors default 15, -S/--random-state default 0, -m/--method umap|gauss|rapids default umap, -t/--metric default euclidean, --no-knn, --key-added]; cluster leiden [-r/--resolution FLOAT default 1, -S/--random-state default 0, --n-iterations default -1, --key-added, --neighbors-key, --restrict-to KEY CATS, --use-weights, --directed/--undirected, --export-cluster FILE]; cluster louvain also accepts --resolution; embed umap [--min-dist default 0.5, --spread default 1.0, --n-components default 2, --init-pos default spectral, -S, -E/--export-embedding FILE, --maxiter, --alpha, --gamma]; filter [-p/--param NAME MIN MAX (repeatable), -c/--category NAME VALUES (repeatable, prefix values with ! to remove), -s/--subset NAME FILE, -g/--gene-name, -l/--list-attr, --force-recalc]; scale [-m/--max-value FLOAT, --no-zero-center, -l/--layer]; diffexp [-g/--groupby TEXT required, --groups, --reference default rest, -n/--n-genes, --method logreg|t-test|wilcoxon|t-test_overestim_var default t-test_overestim_var, --corr-method benjamini-hochberg|bonferroni, --pts, --rankby-abs, --tie-correct, --filter-params, --save FILE]; multiplet scrublet [--batch-key, --threshold FLOAT, --sim-doublet-ratio default 2.0, --expected-doublet-rate default 0.05, --stdev-doublet-rate default 0.02, --synthetic-doublet-umi-subsampling default 1.0, -t/--knn-dist-metric default euclidean, --no-normalize-variance, --input-obj-sim FILE]; integrate harmony [--batch-key, --basis, --adjusted-basis, --theta, --lambda, --sigma, --n-clust, --tau, --block-size]. Every subcommand also takes --show-obj stdout|stderr and -F/--output-format anndata|loom|zarr (default anndata). Other subcommands' options: run 'scanpy-cli <subcommand> --help'."
+
+[[tool.outputs]]
+name = "h5ad_out"
+type = "file"
+required = true
+cardinality = "one"
+description = "Output AnnData object (<output_obj>, the second positional argument of every subcommand; written as h5ad with the default --output-format anndata). It holds the input plus the step's results: norm replaces .X with normalised log1p values (keys added per --key-added), hvg adds 'highly_variable', 'means', 'dispersions', 'dispersions_norm' to .var, pca adds .obsm['X_pca'], neighbor adds .uns['neighbors'] and .obsp['distances'|'connectivities'], cluster leiden adds the categorical obs column 'leiden' (verified run on a 2000-cell sample at --resolution 0.5: 11 clusters). Extra tables are written only when their flag is given: --export-cluster FILE (cluster leiden), -E/--export-embedding FILE (pca, embed umap), --save FILE (diffexp). The path given to those flags is a separate file from h5ad_out."
+
+[tool.image]
+backend = "docker"
+reference = "quay.io/biocontainers/scanpy-scripts:1.9.301--pyhdfd78af_0"
+
+[tool.hardware]
+cpu_cores = 2
+ram_gb = 8.0
+disk_gb = 5.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command = "scanpy-cli"
+args_template = "norm {h5ad} {h5ad_out}"
+
+[tool.binaries]
+exposed = [ "scanpy-cli",]
