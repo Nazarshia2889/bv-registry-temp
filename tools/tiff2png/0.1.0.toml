@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Convert a TIFF (or PNG/JPG) microscopy image to an 8-bit grayscale PNG, optionally resampled to a target pixel size, and record the pixel size in pixel_size_in_micrometer.txt for AxonDeepSeg."
 homepage = "https://github.com/neuropoly/axondeepseg"
 license = "MIT"
-tier = "experimental"
+tier = "community"
 maintainers = [ "github:neuropoly",]
 
 [[tool.inputs]]
