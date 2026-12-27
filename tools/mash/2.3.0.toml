@@ -36,9 +36,3 @@ command = "mash"
 
 [tool.binaries]
 exposed = [ "mash",]
-
-[tool.factored]
-spec_path = "specs/mash/2.3.0.toml"
-image_reference = "ghcr.io/tejasprabhune/bv-pkg/mash:2.3.0"
-image_digest = "sha256:cb07cebb424730f4fb47258a22cabbac1fdfd06d37b8cef9183d356fff70ea37"
-

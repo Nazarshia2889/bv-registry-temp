@@ -32,8 +32,3 @@ command = "megahit"
 
 [tool.binaries]
 exposed = [ "megahit",]
-
-[tool.factored]
-spec_path = "specs/megahit/1.2.9.toml"
-image_reference = "ghcr.io/tejasprabhune/bv-pkg/megahit:1.2.9"
-image_digest = "sha256:0a47003ab76ef7640fd679e8db43cc57af1db02300ea33f3beded85ee694929c"
