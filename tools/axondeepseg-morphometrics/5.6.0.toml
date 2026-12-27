@@ -1,0 +1,41 @@
+[tool]
+id = "axondeepseg-morphometrics"
+version = "5.6.0"
+description = "AxonDeepSeg morphometrics (ads_morphometrics): per-fibre axon diameter, g-ratio, myelin thickness, areas, eccentricity etc. from axon/myelin masks, as an Excel table plus index/instance/diameter-overlay images."
+homepage = "https://github.com/neuropoly/axondeepseg"
+license = "MIT"
+tier = "community"
+maintainers = [ "github:neuropoly",]
+
+[[tool.inputs]]
+name = "seg_dir"
+type = "dir"
+required = true
+cardinality = "one"
+description = "Directory with image(s) plus <stem>_seg-axon.png and <stem>_seg-myelin.png (the seg_dir of axondeepseg-segment) and pixel_size_in_micrometer.txt (used when -s is not given; ads_morphometrics exits with an error if neither is present). Run as ads_morphometrics -i . ; extra flags via args_override: -s/--sizepixel UM, -a/--axonshape circle|ellipse (default circle), -c/--colorize (writes _colorized.png and _instance-map.png), -d/--diameter-overlay, -f/--filename NAME (default axon_morphometrics.xlsx), -u/--unmyelinated, -n/--nerve, --allow-large-images."
+
+[[tool.outputs]]
+name = "morph_dir"
+type = "dir"
+required = true
+cardinality = "one"
+description = "Copy of the input dir plus <stem>_axon_morphometrics.xlsx (columns incl. x0/y0 (px), gratio, axon_area, axon_diam (um), myelin_thickness (um), solidity, eccentricity, orientation, bbox_*), <stem>_index.png, <stem>_axonmyelin_index.png; with -c: <stem>_colorized.png, <stem>_instance-map.png; with -d: <stem>_diameter_overlay.png."
+
+[tool.image]
+backend = "docker"
+reference = "alakshminarasimhan/axondeepseg:5.6.0"
+
+[tool.hardware]
+cpu_cores = 1
+ram_gb = 4.0
+disk_gb = 10.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command = "ads-inplace"
+args_template = "{seg_dir} {morph_dir} ads_morphometrics -i ."
+
+[tool.binaries]
+exposed = [ "ads-inplace",]

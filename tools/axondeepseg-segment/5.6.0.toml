@@ -1,0 +1,41 @@
+[tool]
+id = "axondeepseg-segment"
+version = "5.6.0"
+description = "AxonDeepSeg: nnU-Net generalist (light) model segmenting myelinated axons and myelin in 2D microscopy images (TEM/SEM/BF/CARS); model bundled in the image, CPU supported."
+homepage = "https://github.com/neuropoly/axondeepseg"
+license = "MIT"
+tier = "community"
+maintainers = [ "github:neuropoly",]
+
+[[tool.inputs]]
+name = "images"
+type = "dir"
+required = true
+cardinality = "one"
+description = "Directory of images to segment (ads_segment -i <dir>; extensions .tif/.tiff/.ome.tif/.png/.jpg/.jpeg), e.g. the png_dir of tiff2png. ads_segment has NO pixel-size flag and does not resample; keep a pixel_size_in_micrometer.txt in the dir for the morphometrics step. The model (model_seg_generalist_light) is bundled; no runtime download. Extra ads_segment flags via args_override: --tile-step-size FLOAT in (0,1] (default 0.5; 1.0 = no overlap, faster), --backend auto|torch|torch-fp16|coreml (default auto), --allow-large-images, -v 0|1, -m MODEL_DIR, --gpu-id (default -1 = CPU)."
+
+[[tool.outputs]]
+name = "seg_dir"
+type = "dir"
+required = true
+cardinality = "one"
+description = "Copy of the input dir plus, per image <stem>: <stem>_seg-axon.png, <stem>_seg-myelin.png, <stem>_seg-axonmyelin.png, and logs/nnU-Net metadata (axondeepseg.log, dataset.json, plans.json, predict_from_raw_data_args.json)."
+
+[tool.image]
+backend = "docker"
+reference = "alakshminarasimhan/axondeepseg:5.6.0"
+
+[tool.hardware]
+cpu_cores = 4
+ram_gb = 8.0
+disk_gb = 10.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command = "ads-inplace"
+args_template = "{images} {seg_dir} ads_segment -i ."
+
+[tool.binaries]
+exposed = [ "ads-inplace",]

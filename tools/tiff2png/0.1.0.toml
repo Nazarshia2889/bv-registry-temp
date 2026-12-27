@@ -1,0 +1,48 @@
+[tool]
+id = "tiff2png"
+version = "0.1.0"
+description = "Convert a TIFF (or PNG/JPG) microscopy image to an 8-bit grayscale PNG, optionally resampled to a target pixel size, and record the pixel size in pixel_size_in_micrometer.txt for AxonDeepSeg."
+homepage = "https://github.com/neuropoly/axondeepseg"
+license = "MIT"
+tier = "experimental"
+maintainers = [ "github:neuropoly",]
+
+[[tool.inputs]]
+name = "image"
+type = "file"
+required = true
+cardinality = "one"
+description = "Input 2D image readable by scikit-image (.tif/.tiff/.png/.jpg); RGB(A) is averaged to gray. Positional argument INPUT."
+
+[[tool.inputs]]
+name = "pixel_size"
+type = "file"
+required = true
+cardinality = "one"
+description = "Pixel size of the input in micrometers/pixel as a plain number, e.g. 0.034 (flag --pixel-size, required). Written to pixel_size_in_micrometer.txt in the output dir. Optional extra flags via args_override: --target-pixel-size UM (resample to this pixel size; the txt then holds the new value), --no-rescale-intensity (non-8-bit input converted by dtype range instead of min-max stretch)."
+
+[[tool.outputs]]
+name = "png_dir"
+type = "dir"
+required = true
+cardinality = "one"
+description = "Directory containing <input stem>.png (8-bit grayscale) and pixel_size_in_micrometer.txt. Feed this directory to axondeepseg-segment."
+
+[tool.image]
+backend = "docker"
+reference = "alakshminarasimhan/axondeepseg:5.6.0"
+
+[tool.hardware]
+cpu_cores = 1
+ram_gb = 2.0
+disk_gb = 5.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command = "tiff2png"
+args_template = "{image} {png_dir} --pixel-size {pixel_size}"
+
+[tool.binaries]
+exposed = [ "tiff2png",]
