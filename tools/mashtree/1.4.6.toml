@@ -32,8 +32,3 @@ command = "mashtree"
 
 [tool.binaries]
 exposed = [ "mashtree",]
-
-[tool.factored]
-spec_path = "specs/mashtree/1.4.6.toml"
-image_reference = "ghcr.io/tejasprabhune/bv-pkg/mashtree:1.4.6"
-image_digest = "sha256:5870f07de0b70197c7c18124dc9ac32cce18e0997b426377e79296818921d87e"
