@@ -1,0 +1,48 @@
+[tool]
+id = "axondeepseg"
+version = "5.6.0"
+description = "AxonDeepSeg generalist nnU-Net (ads_segment) on ONE image: segments axon (255) and myelin (127), prints n_axons / median axon diameter in pixels / kept=yes|no, and writes <stem>_seg-axonmyelin.png only for a kept attempt."
+homepage = "https://github.com/neuropoly/axondeepseg"
+license = "MIT"
+tier = "community"
+maintainers = [ "github:neuropoly",]
+
+[[tool.inputs]]
+name = "image"
+type = "file"
+required = true
+cardinality = "one"
+description = "ONE input image (flag --image), already rescaled to the pixel size given in target. A folder or a glob is rejected with an error. Converted to 8-bit gray PNG and passed to 'ads_segment -i' with the bundled generalist model (CPU; no download at run time)."
+
+[[tool.inputs]]
+name = "target"
+type = "file"
+required = true
+cardinality = "one"
+description = "Pixel size in micrometres (a plain number such as 0.016) that the image was rescaled to (flag --target, required). It does not change the segmentation; it is used for the keep rule and in the attempt file name. Optional flags via args_override: --stem NAME (name used in output files; default is the image file stem), --min-diameter-px FLOAT (default 100), --final-target UM (default 0.004), --min-component-px INT (default 50), --outdir DIR (default current directory)."
+
+[[tool.outputs]]
+name = "seg_out"
+type = "dir"
+required = true
+cardinality = "one"
+description = "Output directory (flag --outdir). Always contains seg/<stem>.<target>.png (the attempt mask: 255 axon, 127 myelin, 0 background; this name never matches the deliverable pattern). Contains <stem>_seg-axonmyelin.png (the same mask) ONLY when kept=yes, i.e. median axon diameter >= --min-diameter-px (default 100) in pixels of the given image, or target <= --final-target (default 0.004) um. Stdout prints one line 'n_axons=<n> median_axon_diameter_px=<x> kept=yes|no', where an axon is a connected group of mask pixels >= 191 with area >= --min-component-px (default 50) and diameter = 2*sqrt(area/pi)."
+
+[tool.image]
+backend = "docker"
+reference = "alakshminarasimhan/axondeepseg:5.6.1"
+
+[tool.hardware]
+cpu_cores = 4
+ram_gb = 8.0
+disk_gb = 10.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command = "axondeepseg"
+args_template = "--image {image} --target {target} --outdir {seg_out}"
+
+[tool.binaries]
+exposed = [ "axondeepseg",]

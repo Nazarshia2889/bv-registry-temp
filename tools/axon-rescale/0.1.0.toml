@@ -1,0 +1,55 @@
+[tool]
+id = "axon-rescale"
+version = "0.1.0"
+description = "Rescale ONE microscopy image to a target pixel size (Lanczos resampling) and write an 8-bit grayscale PNG; rejects folders and globs."
+homepage = "https://github.com/neuropoly/axondeepseg"
+license = "MIT"
+tier = "community"
+maintainers = [ "github:neuropoly",]
+
+[[tool.inputs]]
+name = "image"
+type = "file"
+required = true
+cardinality = "one"
+description = "ONE input image file (flag --image; PNG/TIFF/JPG readable by Pillow). A folder or a glob is rejected with an error. Non-8-bit input is min-max stretched to 8-bit; colour is converted to gray."
+
+[[tool.inputs]]
+name = "pixel_size"
+type = "file"
+required = true
+cardinality = "one"
+description = "Pixel size of the input image in micrometres, a plain number such as 0.0086 (flag --pixel-size, required)."
+
+[[tool.inputs]]
+name = "target"
+type = "file"
+required = true
+cardinality = "one"
+description = "Target pixel size in micrometres, a plain number such as 0.016 (flag --target, required). Output size = round(input size x pixel_size / target), at least 32 px per side."
+
+[[tool.outputs]]
+name = "rescaled"
+type = "file"
+required = true
+cardinality = "one"
+description = "The rescaled image, always written as an 8-bit grayscale PNG (flag --out; whatever extension the path has). Stdout prints 'rescaled WxH -> W2xH2 (pixel size T um)'."
+
+[tool.image]
+backend = "docker"
+reference = "alakshminarasimhan/axondeepseg:5.6.1"
+
+[tool.hardware]
+cpu_cores = 1
+ram_gb = 2.0
+disk_gb = 10.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command = "axon-rescale"
+args_template = "--image {image} --pixel-size {pixel_size} --target {target} --out {rescaled}"
+
+[tool.binaries]
+exposed = [ "axon-rescale",]
