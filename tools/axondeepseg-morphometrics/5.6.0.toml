@@ -12,7 +12,7 @@ name = "seg_dir"
 type = "dir"
 required = true
 cardinality = "one"
-description = "Directory with image(s) plus <stem>_seg-axon.png and <stem>_seg-myelin.png (the seg_dir of axondeepseg-segment) and pixel_size_in_micrometer.txt (used when -s is not given; ads_morphometrics exits with an error if neither is present). Run as ads_morphometrics -i . ; extra flags via args_override: -s/--sizepixel UM, -a/--axonshape circle|ellipse (default circle), -c/--colorize (writes _colorized.png and _instance-map.png), -d/--diameter-overlay, -f/--filename NAME (default axon_morphometrics.xlsx), -u/--unmyelinated, -n/--nerve, --allow-large-images."
+description = "Directory with image(s) plus <stem>_seg-axon.png and <stem>_seg-myelin.png (the seg_dir of axondeepseg-segment) and pixel_size_in_micrometer.txt (used when -s is not given; ads_morphometrics exits with an error if neither is present). The default template copies the dir into the output dir and runs `ads_morphometrics -i .` there. To add flags use args_override with the whole template, e.g. -c 'cp -r {seg_dir}/. {morph_dir}/ && cd {morph_dir} && ads_morphometrics -i . -c -d'. Flags: -s/--sizepixel UM, -a/--axonshape circle|ellipse (default circle), -c/--colorize (writes _colorized.png and _instance-map.png), -d/--diameter-overlay, -f/--filename NAME (default axon_morphometrics.xlsx), -u/--unmyelinated, -n/--nerve, --allow-large-images."
 
 [[tool.outputs]]
 name = "morph_dir"
@@ -34,8 +34,8 @@ disk_gb = 10.0
 required = false
 
 [tool.entrypoint]
-command = "ads-inplace"
-args_template = "{seg_dir} {morph_dir} ads_morphometrics -i ."
+command = "sh"
+args_template = "-c 'cp -r {seg_dir}/. {morph_dir}/ && cd {morph_dir} && ads_morphometrics -i .'"
 
 [tool.binaries]
-exposed = [ "ads-inplace",]
+exposed = [ "sh",]
