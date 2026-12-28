@@ -1,0 +1,41 @@
+[tool]
+id = "sistr-serovar"
+version = "0.1.0"
+description = "Predict the Salmonella serovar of ONE genome assembly with SISTR 1.1.3 (O and H antigen genes plus cgMLST), writing SISTR's tab result."
+homepage = "https://github.com/phac-nml/sistr_cmd"
+license = "Apache-2.0"
+tier = "community"
+maintainers = [ "github:phac-nml",]
+
+[[tool.inputs]]
+name = "assembly"
+type = "file"
+required = true
+cardinality = "one"
+description = "Assembly FASTA of one isolate, for example the contigs file written by an assembler (flag --assembly)."
+
+[[tool.outputs]]
+name = "result"
+type = "file"
+required = true
+cardinality = "one"
+description = "SISTR's tab-separated result (flag --out): a header row and one data row; the column serovar holds the predicted serovar (an unnamed serovar is reported with its antigenic formula, for example 'I 1,4,[5],12:i:-'), other columns include antigenic_formula, serogroup, h1, h2, o_antigen, cgmlst_ST and serovar_cgmlst. Stdout prints the serovar."
+
+[tool.image]
+backend = "docker"
+reference = "alakshminarasimhan/sistr-serovar:0.1.0"
+
+[tool.hardware]
+cpu_cores = 4
+ram_gb = 8.0
+disk_gb = 10.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command = "sistr-serovar"
+args_template = "--assembly {assembly} --out {result}"
+
+[tool.binaries]
+exposed = [ "sistr-serovar",]
