@@ -1,0 +1,41 @@
+[tool]
+id = "birdnet-clip"
+version = "0.1.1"
+description = "BirdNET 3.0 (ONNX, CPU, weights bundled) on ONE audio clip: writes a table of detected bird species per 3-second segment (species_name as Scientific_Common, confidence)."
+homepage = "https://github.com/birdnet-team/BirdNET-Analyzer"
+license = "MIT"
+tier = "community"
+maintainers = [ "github:birdnet-team",]
+
+[[tool.inputs]]
+name = "audio"
+type = "file"
+required = true
+cardinality = "one"
+description = "ONE audio file (flag --audio; flac or wav). A folder is rejected with an error."
+
+[[tool.outputs]]
+name = "out"
+type = "dir"
+required = true
+cardinality = "one"
+description = "Output directory (flag --out). Contains birdnet.csv with header input,start_time,end_time,species_name,confidence: one row per detection in 3-second segments, species_name is Scientific_Common (for example Ninox boobook_Australian Boobook), confidence in 0-1; detections below 0.01 are dropped and at most 40 species are kept per segment (optional flags via args_override: --min-conf FLOAT default 0.01, --top-k INT default 40). Some scientific names follow a newer taxonomy than other tools use."
+
+[tool.image]
+backend = "docker"
+reference = "alakshminarasimhan/birdtools:0.1.1"
+
+[tool.hardware]
+cpu_cores = 2
+ram_gb = 4.0
+disk_gb = 10.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command = "birdnet-clip"
+args_template = "--audio {audio} --out {out}"
+
+[tool.binaries]
+exposed = [ "birdnet-clip",]
