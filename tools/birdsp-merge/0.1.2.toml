@@ -1,0 +1,62 @@
+[tool]
+id = "birdsp-merge"
+version = "0.1.2"
+description = "Merge the BirdNET and Perch tables of ONE clip into a per-species score file: names are mapped through a synonym table, the maximum confidence over time segments is taken per tool, and the score is the mean of the two tools."
+homepage = "https://github.com/birdnet-team/BirdNET-Analyzer"
+license = "MIT"
+tier = "community"
+maintainers = [ "github:birdnet-team",]
+
+[[tool.inputs]]
+name = "birdnet"
+type = "file"
+required = true
+cardinality = "one"
+description = "The birdnet.csv written by birdnet-clip for the clip (flag --birdnet): header input,start_time,end_time,species_name,confidence; species_name is Scientific_Common and only the part before the first underscore is used."
+
+[[tool.inputs]]
+name = "perch"
+type = "file"
+required = true
+cardinality = "one"
+description = "The perch.csv written by perch-clip for the same clip (flag --perch): same header, species_name is the scientific name."
+
+[[tool.inputs]]
+name = "species"
+type = "file"
+required = true
+cardinality = "one"
+description = "Species list, one scientific name per line (flag --species). The output has one row per name in this file; names a tool reports that are not in the list are ignored."
+
+[[tool.inputs]]
+name = "synonyms"
+type = "file"
+required = true
+cardinality = "one"
+description = "Tab-separated synonym table with header tool_name then species (flag --synonyms): a tool name that appears here is replaced by the species-list name before matching."
+
+[[tool.outputs]]
+name = "scores"
+type = "file"
+required = true
+cardinality = "one"
+description = "The merged score file (flag --out): tab-separated, header species then score, one row per species of the list in list order, score = (max BirdNET confidence + max Perch confidence) / 2 over time segments, 0 for a tool that did not report the species. Stdout prints the number of species and how many scores are non-zero."
+
+[tool.image]
+backend = "docker"
+reference = "alakshminarasimhan/birdtools:0.1.2"
+
+[tool.hardware]
+cpu_cores = 1
+ram_gb = 1.0
+disk_gb = 10.0
+
+[tool.hardware.gpu]
+required = false
+
+[tool.entrypoint]
+command = "birdsp-merge"
+args_template = "--birdnet {birdnet} --perch {perch} --species {species} --synonyms {synonyms} --out {scores}"
+
+[tool.binaries]
+exposed = [ "birdsp-merge",]
