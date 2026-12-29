@@ -72,7 +72,7 @@ description = "Results directory (`--out_dir`, argparse default `results/user_in
 
 [tool.image]
 backend   = "docker"
-reference = "rbgcsail/diffdock:latest"
+reference = "alakshminarasimhan/diffdock-l:1.1.3"
 
 [tool.hardware]
 cpu_cores = 8
