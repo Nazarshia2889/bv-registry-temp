@@ -47,7 +47,7 @@ name        = "out_dir"
 type        = "dir"
 required    = true
 cardinality = "one"
-description = "Output folder (`--out_dir`, default `./`). Results are written under `<out_dir>/boltz_results_<input name>/predictions/<record id>/`: `<id>_model_<k>.cif` for each model k (k = 0 is the best-ranked; `.pdb` instead if `--output_format pdb` is appended), `confidence_<id>_model_<k>.json` (keys confidence_score, ptm, iptm, ligand_iptm, protein_iptm, complex_plddt, complex_iplddt, complex_pde, complex_ipde, chains_ptm, pair_chains_iptm), `plddt_<id>_model_<k>.npz` (array `plddt`) and `pae_<id>_model_<k>.npz` (array `pae`); `pde_<id>_model_<k>.npz` is only written when `--write_full_pde` is appended. The PAE and confidence files are only written when the model returns them (boltz2.py: `if self.alpha_pae > 0`; the `--write_full_pae` flag only affects Boltz-1). Pre-processed inputs are kept under `<out_dir>/boltz_results_<input name>/processed/`."
+description = "Output folder (`--out_dir`, default `./`). Results are written under `<out_dir>/boltz_results_<input name>/predictions/<record id>/`: `<id>_model_<k>.cif` for each model k (k = 0 is the best-ranked; `.pdb` instead if `--output_format pdb` is appended), `confidence_<id>_model_<k>.json` (keys confidence_score, ptm, iptm, ligand_iptm, protein_iptm, complex_plddt, complex_iplddt, complex_pde, complex_ipde, chains_ptm, pair_chains_iptm), `plddt_<id>_model_<k>.npz` (array `plddt`) and `pae_<id>_model_<k>.npz` (array `pae`); `pde_<id>_model_<k>.npz` is written as well (seen in a run of this image). The CUDA kernels (`--use_kernels`, cuequivariance) are switched off by `--no_kernels` in the command, because in this image they fail at import (`torch.jit` has no attribute `script`); the PyTorch fallback is used. The PAE and confidence files are only written when the model returns them (boltz2.py: `if self.alpha_pae > 0`; the `--write_full_pae` flag only affects Boltz-1). Pre-processed inputs are kept under `<out_dir>/boltz_results_<input name>/processed/`."
 
 [tool.image]
 backend   = "docker"
@@ -65,7 +65,7 @@ cuda_version = "12.9"
 
 [tool.entrypoint]
 command       = "boltz"
-args_template = "predict {input_yaml} --out_dir {out_dir} --cache /opt/boltz_cache"
+args_template = "predict {input_yaml} --out_dir {out_dir} --cache /opt/boltz_cache --no_kernels"
 cache_paths   = []
 
 [tool.binaries]
