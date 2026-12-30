@@ -1,7 +1,7 @@
 [tool]
 id          = "ipsae"
-version     = "4"
-description = "ipSAE: scores the interface between chains of a predicted complex from its predicted aligned error (PAE); reports ipSAE (three d0 variants), ipTM, pDockQ, pDockQ2 and LIS for every chain pair; reads AlphaFold2, AlphaFold3 and Boltz outputs"
+version     = "4.0.0"
+description = "ipSAE (ipsae.py header: version 4; registry requires MAJOR.MINOR.PATCH): scores the interface between chains of a predicted complex from its predicted aligned error (PAE); reports ipSAE (three d0 variants), ipTM, pDockQ, pDockQ2 and LIS for every chain pair; reads AlphaFold2, AlphaFold3 and Boltz outputs"
 homepage    = "https://github.com/DunbrackLab/IPSAE"
 license     = "MIT"
 tier        = "community"
