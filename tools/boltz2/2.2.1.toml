@@ -8,50 +8,50 @@ tier        = "community"
 maintainers = [ "github:jwohlwend",]
 
 [[tool.inputs]]
-name        = "input_yaml"
-type        = "file"
+name        = "input_dir"
+type        = "dir"
 required    = true
 cardinality = "one"
-description = "Input of `boltz predict` (the positional argument `data`): one YAML file (or a directory of YAML/FASTA files, each predicted separately). YAML schema from docs/prediction.md and boltz/data/parse/schema.py: `version: 1` then `sequences:` as a list of entries such as `- protein: {id: A, sequence: <amino acids>, msa: <path to .a3m, or the word empty>}`; every protein chain needs an `msa` unless `--use_msa_server` is given (that flag needs internet and is not exposed here). `msa: empty` runs the chain in single-sequence mode (the tool warns that predictions are then suboptimal); two chains with the same sequence must share the same `msa`. The result is named after the YAML file name without extension (also used as the record id). Several chains in one YAML are predicted as one complex."
+description = "Folder holding exactly one Boltz input YAML (`boltz-run`, a small wrapper of this image around `boltz predict`, refuses any other count) and the alignment files that YAML names. The wrapper runs `boltz predict` inside this folder, so a relative `msa:` path in the YAML is read relative to the folder (Boltz resolves relative alignment paths against the current directory). YAML schema from docs/prediction.md and boltz/data/parse/schema.py: `version: 1` then `sequences:` as a list of entries such as `- protein: {id: A, sequence: <amino acids>, msa: <alignment .a3m file, or the word empty>}`; every protein chain needs an `msa` unless `--use_msa_server` is given (that flag needs internet and is not exposed here). `msa: empty` runs the chain in single-sequence mode (the tool warns that predictions are then suboptimal). Several chains in one YAML are predicted as one complex. The result is named after the YAML file name without extension."
 
 [[tool.inputs]]
 name        = "diffusion_samples"
 type        = "file"
 required    = false
 cardinality = "one"
-description = "Number of diffusion samples (`--diffusion_samples`, integer, default 1). Each sample is written as its own model, ranked by the confidence score (rank 0 is the best). Append `--diffusion_samples {diffusion_samples}` to the command."
+description = "Number of diffusion samples (`--diffusion_samples`, integer, default 1). Each sample is written as its own model, ranked by the confidence score (rank 0 is the best). Append `--diffusion_samples {diffusion_samples}` after the two arguments."
 
 [[tool.inputs]]
 name        = "recycling_steps"
 type        = "file"
 required    = false
 cardinality = "one"
-description = "Number of recycling steps (`--recycling_steps`, integer, default 3). Append `--recycling_steps {recycling_steps}` to the command."
+description = "Number of recycling steps (`--recycling_steps`, integer, default 3). Append `--recycling_steps {recycling_steps}` after the two arguments."
 
 [[tool.inputs]]
 name        = "sampling_steps"
 type        = "file"
 required    = false
 cardinality = "one"
-description = "Number of diffusion sampling steps (`--sampling_steps`, integer, default 200). Append `--sampling_steps {sampling_steps}` to the command."
+description = "Number of diffusion sampling steps (`--sampling_steps`, integer, default 200). Append `--sampling_steps {sampling_steps}` after the two arguments."
 
 [[tool.inputs]]
 name        = "seed"
 type        = "file"
 required    = false
 cardinality = "one"
-description = "Random seed (`--seed`, integer, default None meaning no seeding, so repeated runs differ). Append `--seed {seed}` to the command."
+description = "Random seed (`--seed`, integer, default None meaning no seeding, so repeated runs differ). Append `--seed {seed}` after the two arguments."
 
 [[tool.outputs]]
 name        = "out_dir"
 type        = "dir"
 required    = true
 cardinality = "one"
-description = "Output folder (`--out_dir`, default `./`). Results are written under `<out_dir>/boltz_results_<input name>/predictions/<record id>/`: `<id>_model_<k>.cif` for each model k (k = 0 is the best-ranked; `.pdb` instead if `--output_format pdb` is appended), `confidence_<id>_model_<k>.json` (keys confidence_score, ptm, iptm, ligand_iptm, protein_iptm, complex_plddt, complex_iplddt, complex_pde, complex_ipde, chains_ptm, pair_chains_iptm), `plddt_<id>_model_<k>.npz` (array `plddt`) and `pae_<id>_model_<k>.npz` (array `pae`); `pde_<id>_model_<k>.npz` is written as well (seen in a run of this image). The CUDA kernels (`--use_kernels`, cuequivariance) are switched off by `--no_kernels` in the command, because in this image they fail at import (`torch.jit` has no attribute `script`); the PyTorch fallback is used. The PAE and confidence files are only written when the model returns them (boltz2.py: `if self.alpha_pae > 0`; the `--write_full_pae` flag only affects Boltz-1). Pre-processed inputs are kept under `<out_dir>/boltz_results_<input name>/processed/`."
+description = "Output folder (`--out_dir`, default `./`). Results are written under `<out_dir>/boltz_results_<input name>/predictions/<record id>/`: `<id>_model_<k>.cif` for each model k (k = 0 is the best-ranked; `.pdb` instead if `--output_format pdb` is appended), `confidence_<id>_model_<k>.json` (keys confidence_score, ptm, iptm, ligand_iptm, protein_iptm, complex_plddt, complex_iplddt, complex_pde, complex_ipde, chains_ptm, pair_chains_iptm), `plddt_<id>_model_<k>.npz` (array `plddt`) and `pae_<id>_model_<k>.npz` (array `pae`); `pde_<id>_model_<k>.npz` is written as well (seen in a run of this image). `boltz-run` itself runs `boltz predict <yaml> --out_dir <out_dir> --cache /opt/boltz_cache --no_kernels` followed by any further flags given after the two arguments. The CUDA kernels (cuequivariance) are switched off by `--no_kernels`, because in this image they fail at import (`torch.jit` has no attribute `script`); the PyTorch fallback is used. The PAE and confidence files are only written when the model returns them (boltz2.py: `if self.alpha_pae > 0`; the `--write_full_pae` flag only affects Boltz-1). Pre-processed inputs are kept under `<out_dir>/boltz_results_<input name>/processed/`."
 
 [tool.image]
 backend   = "docker"
-reference = "alakshminarasimhan/boltz2:2.2.1"
+reference = "alakshminarasimhan/boltz2:2.2.1-run"
 
 [tool.hardware]
 cpu_cores = 8
@@ -64,9 +64,9 @@ min_vram_gb  = 8
 cuda_version = "12.9"
 
 [tool.entrypoint]
-command       = "boltz"
-args_template = "predict {input_yaml} --out_dir {out_dir} --cache /opt/boltz_cache --no_kernels"
+command       = "boltz-run"
+args_template = "{input_dir} {out_dir}"
 cache_paths   = []
 
 [tool.binaries]
-exposed = [ "boltz",]
+exposed = [ "boltz-run", "boltz",]
