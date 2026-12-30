@@ -1,0 +1,63 @@
+[tool]
+id          = "ipsae"
+version     = "4"
+description = "ipSAE: scores the interface between chains of a predicted complex from its predicted aligned error (PAE); reports ipSAE (three d0 variants), ipTM, pDockQ, pDockQ2 and LIS for every chain pair; reads AlphaFold2, AlphaFold3 and Boltz outputs"
+homepage    = "https://github.com/DunbrackLab/IPSAE"
+license     = "MIT"
+tier        = "community"
+maintainers = [ "github:DunbrackLab",]
+
+[[tool.inputs]]
+name        = "pae_file"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "Predicted aligned error of one model (first positional argument of ipsae.py). For Boltz this is the `pae_<id>_model_<k>.npz` file written by boltz; for Boltz the file `confidence_<id>_model_<k>.json` in the same folder (the PAE file name with `pae` replaced by `confidence` and `.npz` by `.json`) is also read, if it exists, for the chain-pair ipTM; without it ipTM is reported as 0. AlphaFold2 and AlphaFold3 JSON files are also accepted by ipsae.py."
+[[tool.inputs]]
+name        = "structure_file"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "Predicted structure of the same model (second positional argument): `.cif` or `.pdb` (the extension decides the format)."
+
+[[tool.inputs]]
+name        = "pae_cutoff"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "PAE cutoff in Angstrom (third positional argument, a number; the value is truncated to an integer in the output file names). Only residue pairs with PAE below the cutoff are used for ipSAE. Example: 10."
+
+[[tool.inputs]]
+name        = "dist_cutoff"
+type        = "file"
+required    = true
+cardinality = "one"
+description = "Distance cutoff in Angstrom (fourth positional argument, a number; truncated to an integer in the output file names). Used for pDockQ, pDockQ2 and LIS. Example: 10."
+
+[[tool.outputs]]
+name        = "out_dir"
+type        = "dir"
+required    = true
+cardinality = "one"
+description = "Output folder (fifth positional argument of the `ipsae-run` wrapper that this image provides; ipsae.py itself writes beside the structure file, so the wrapper copies the PAE file, the structure and the matching confidence json into the folder and runs ipsae.py there). Files: `<structure name>_<pae>_<dist>.txt` (one table: header `Chn1 Chn2 PAE Dist Type ipSAE ipSAE_d0chn ipSAE_d0dom ipTM_af ipTM_d0chn pDockQ pDockQ2 LIS n0res n0chn n0dom d0res d0chn d0dom nres1 nres2 dist1 dist2 Model`; for each chain pair one `asym` row per direction, then one `max` row with the larger of the two; the `ipSAE` column is the d0res variant), `<structure name>_<pae>_<dist>_byres.txt` (per-residue values) and `<structure name>_<pae>_<dist>.pml` (PyMOL script), where <pae> and <dist> are the cutoffs as integers."
+
+[tool.image]
+backend   = "docker"
+reference = "alakshminarasimhan/ipsae:4"
+
+[tool.hardware]
+cpu_cores = 1
+ram_gb    = 2.0
+disk_gb   = 2.0
+
+[tool.hardware.gpu]
+required     = false
+min_vram_gb  = 0
+
+[tool.entrypoint]
+command       = "ipsae-run"
+args_template = "{pae_file} {structure_file} {pae_cutoff} {dist_cutoff} {out_dir}"
+cache_paths   = []
+
+[tool.binaries]
+exposed = [ "ipsae-run",]
